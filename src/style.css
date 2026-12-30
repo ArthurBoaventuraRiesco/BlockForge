@@ -20,3 +20,6 @@
 @media(prefers-reduced-motion:reduce){.tile.clearing{filter:brightness(1.5)}}
 
 .tile.collapsing{animation:row-drop .18s ease-out both}@keyframes row-drop{from{transform:translateY(calc(var(--row-distance) * (-100% - 3px)))}to{transform:translateY(0)}}
+
+/* Keep pause and game-over controls above active fragments. */
+.overlay{z-index:2}
