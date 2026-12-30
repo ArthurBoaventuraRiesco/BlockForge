@@ -33,3 +33,13 @@ src/App.tsx: React view, controls and gravity timer.
 Records are stored locally in the browser, not shared online. The same seed and action sequence produces the same session. The landing guide shows where a fragment will settle. The game pauses when the browser loses focus.
 
 CI runs unit tests and a production build on pushes and pull requests.
+
+## Publishing
+
+In repository Settings → Pages, select GitHub Actions as the source. Then run the Deploy to GitHub Pages workflow manually from the Actions tab. The build uses relative asset URLs for repository-hosted pages.
+
+## Version history
+
+- 0.1.0: first playable chamber, controls and core tests.
+- 0.2.0: deterministic reducer, statistics, records and landing projection.
+- 0.3.0: fusion regression tests, score feedback and deployment workflow.
