@@ -1,18 +1,74 @@
 import {useEffect,useReducer,useState,useRef} from 'react';
-import {spawn,drop,WIDTH,HEIGHT} from './game/engine';
+import {spawn,move,drop,WIDTH,HEIGHT} from './game/engine';
 import {readBest,saveBest} from './game/records';
-import {initial,reducer,type Action} from './game/session';
+import {initial,reducer,type Action,fallInterval,FUSION_DELAY,GRAVITY_DELAY,LOCK_DELAY} from './game/session';
+
 export function App(){
- const [s,dispatch]=useReducer(reducer,1729,initial);
- const chamberRef=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(s.status==='playing')chamberRef.current?.focus();},[s.status]);
- useEffect(()=>{const pause=()=>{if(s.status==='playing')dispatch('pause');};window.addEventListener('blur',pause);return()=>window.removeEventListener('blur',pause);},[s.status]);
- const [best,setBest]=useState(()=>{try{return readBest(window.localStorage);}catch{return 0;}});
- useEffect(()=>{if(s.score>best){try{setBest(saveBest(window.localStorage,s.score));}catch{setBest(s.score);}}},[s.score,best]);
- useEffect(()=>{if(s.status!=='playing')return;const id=window.setInterval(()=>dispatch('down'),Math.max(160,800-Math.floor(s.score/300)*60));return()=>window.clearInterval(id);},[s.status,s.score]);
- useEffect(()=>{const keys:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',' ':'drop',p:'pause',Escape:'pause'};const handle=(e:KeyboardEvent)=>{if(e.target instanceof HTMLButtonElement&&(e.key==='Enter'||e.key===' '))return; if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;const a=keys[e.key];if(a){e.preventDefault();dispatch(a);}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);},[]);
- const active=new Map(s.status==='over'||s.status==='ready'?[]:s.piece.cells.map(([x,y])=>[(y+s.piece.y)*WIDTH+x+s.piece.x,s.piece.color]));
- const ghost = s.status==='playing'?drop(s.board,s.piece):null;
- const projected=new Set(ghost?.cells.map(([x,y])=>(y+ghost.y)*WIDTH+x+ghost.x)??[]);
- return <main><header><div className="brand"><span className="mark">◆</span> BLOCKFORGE</div><span className="version">v0.3.0</span></header><section className="layout"><aside><p className="eyebrow">THE FORGE</p><h1>Shape the chaos.</h1><p>Drop fragments and fuse any solid 2 × 2 square. Keep the chamber clear as the heat rises.</p><section className="stats"><label>Score</label><strong className="score-pulse" key={s.score}>{s.score.toLocaleString()}</strong><label>Personal best</label><strong>{best.toLocaleString()}</strong><label>Pieces</label><strong>{s.pieces}</strong><label>Fused cells</label><strong>{s.fused}</strong><label>Heat</label><strong>{1+Math.floor(s.score/300)}</strong></section><button onClick={()=>dispatch('start')}>{s.status==='ready'?'Start forging':'Restart'}</button><button className="outline" disabled={s.status==='ready'||s.status==='over'} onClick={()=>dispatch('pause')}>{s.status==='paused'?'Resume':'Pause'}</button></aside><section className="chamber"><div className="board" style={{gridTemplateColumns:'repeat('+WIDTH+',1fr)',gridTemplateRows:'repeat('+HEIGHT+',1fr)'}} ref={chamberRef} tabIndex={0} role="img" aria-label="Forge chamber">{s.board.flat().map((cell,i)=><div key={i} className={'tile c'+(active.get(i)??cell)+(!cell&&!active.has(i)&&projected.has(i)?' ghost':'')}/>)}</div>{s.status!=='playing'&&<div className="overlay"><strong role="status">{s.status==='over'?'Chamber full':s.status==='paused'?'Paused':'Ready to forge?'}</strong><button onClick={()=>dispatch(s.status==='paused'?'pause':'start')}>{s.status==='paused'?'Resume':'Start'}</button></div>}</section><aside className="controls"><p className="eyebrow">UP NEXT</p><div className="preview">{Array.from({length:9},(_,i)=><div className={'tile c'+(spawn(s.next).cells.some(([x,y])=>y*3+x===i)?spawn(s.next).color:0)} key={i}/>)}</div><p className="eyebrow">CONTROLS</p><div className="keypad">{([['←','left'],['↻','rotate'],['→','right'],['↓','down'],['DROP','drop']] as const).map(([label,a])=><button key={a} className="outline" disabled={s.status!=='playing'} onClick={()=>dispatch(a)} aria-label={a}>{label}</button>)}</div><p className="small">Arrow keys to shift, rotate or descend. Space to drop. P to pause.</p></aside></section></main>;
+  const [s,dispatch]=useReducer(reducer,1729,initial);
+  const chamberRef=useRef<HTMLDivElement>(null);
+  const playing=s.status==='playing';
+  const falling=s.phase==='falling';
+  const active=playing&&falling;
+  const grounded=active&&move(s.board,s.piece,0,1)===s.piece;
+  const [best,setBest]=useState(()=>{try{return readBest(window.localStorage);}catch{return 0;}});
+  useEffect(()=>{if(playing)chamberRef.current?.focus();},[playing]);
+  useEffect(()=>{const pause=()=>{if(playing)dispatch('pause');};window.addEventListener('blur',pause);return()=>window.removeEventListener('blur',pause);},[playing]);
+  useEffect(()=>{if(s.score>best){try{setBest(saveBest(window.localStorage,s.score));}catch{setBest(s.score);}}},[s.score,best]);
+  useEffect(()=>{
+    if(!active)return;
+    const timer=window.setInterval(()=>dispatch('down'),fallInterval(s.score));
+    return()=>window.clearInterval(timer);
+  },[active,s.score]);
+  useEffect(()=>{
+    if(!grounded)return;
+    const timer=window.setTimeout(()=>dispatch('lock'),LOCK_DELAY);
+    return()=>window.clearTimeout(timer);
+  },[grounded,s.piece,s.board]);
+  useEffect(()=>{
+    if(!playing||falling)return;
+    const timer=window.setTimeout(()=>dispatch('advance'),s.phase==='fusing'?FUSION_DELAY:GRAVITY_DELAY);
+    return()=>window.clearTimeout(timer);
+  },[playing,falling,s.phase,s.board]);
+  useEffect(()=>{
+    const keys:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',' ':'drop',p:'pause',Escape:'pause'};
+    const handle=(e:KeyboardEvent)=>{
+      if(e.target instanceof HTMLButtonElement&&(e.key==='Enter'||e.key===' '))return;
+      if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;
+      const a=keys[e.key];
+      if(a){e.preventDefault();if(e.repeat&&(a==='drop'||a==='pause'||a==='rotate'))return;dispatch(a);}
+    };
+    window.addEventListener('keydown',handle);
+    return()=>window.removeEventListener('keydown',handle);
+  },[]);
+  const ghost=active?drop(s.board,s.piece):null;
+  const projected=new Set(ghost?.cells.map(([x,y])=>(y+ghost.y)*WIDTH+x+ghost.x)??[]);
+  const marked=new Set(s.phase==='fusing'?s.marked:[]);
+  const nextPiece=spawn(s.next);
+  const showActive=falling&&(playing||s.status==='paused');
+  const grid={gridTemplateColumns:'repeat('+WIDTH+',1fr)',gridTemplateRows:'repeat('+HEIGHT+',1fr)'};
+  const overlay=s.status==='ready'||s.status==='paused'||s.status==='over';
+  return <main>
+    <header><div className="brand"><span className="mark">◆</span> BLOCKFORGE</div><span className="version">v0.3.1</span></header>
+    <section className="layout">
+      <aside><p className="eyebrow">THE FORGE</p><h1>Shape the chaos.</h1><p>Form a filled 2 × 2 square with any colors. The square lights up, fuses, and the affected columns settle.</p>
+        <section className="stats"><label>Score</label><strong className="score-pulse" key={s.score}>{s.score.toLocaleString()}</strong><label>Personal best</label><strong>{best.toLocaleString()}</strong><label>Pieces</label><strong>{s.pieces}</strong><label>Fused cells</label><strong>{s.fused}</strong><label>Heat</label><strong>{1+Math.floor(s.score/350)}</strong></section>
+        <button onClick={()=>dispatch('start')}>{s.status==='ready'?'Start forging':'Restart'}</button><button className="outline" disabled={s.status==='ready'||s.status==='over'} onClick={()=>dispatch('pause')}>{s.status==='paused'?'Resume':'Pause'}</button>
+      </aside>
+      <section>
+        <div className="chamber">
+          <div className="board" style={grid} ref={chamberRef} tabIndex={0} role="img" aria-label="Forge chamber">
+            {s.board.flat().map((cell,i)=><div key={i} className={'tile c'+cell+(!cell&&projected.has(i)?' ghost':'')+(marked.has(i)?' fusing':'')}/>)}
+            {showActive&&<div className="piece-layer" key={s.pieces} style={{...grid,transform:'translate('+s.piece.x*100/WIDTH+'%,'+s.piece.y*100/HEIGHT+'%)'}}>
+              {s.piece.cells.map(([x,y],i)=><div key={i} className={'tile active c'+s.piece.color} style={{gridColumn:x+1,gridRow:y+1}}/>)}
+            </div>}
+          </div>
+          {overlay&&<div className="overlay"><strong role="status">{s.status==='over'?'Chamber full':s.status==='paused'?'Paused':'Ready to forge?'}</strong><button onClick={()=>dispatch(s.status==='paused'?'pause':'start')}>{s.status==='paused'?'Resume':'Start'}</button></div>}
+        </div>
+        <p className={'forge-status '+(s.phase==='fusing'?'hot':'')} role="status">{active&&grounded?'Landed · adjust or drop':s.message}</p>
+      </section>
+      <aside className="controls"><p className="eyebrow">UP NEXT</p><div className="preview">{Array.from({length:9},(_,i)=><div className={'tile c'+(nextPiece.cells.some(([x,y])=>y*3+x===i)?nextPiece.color:0)} key={i}/>)}</div>
+        <p className="eyebrow">CONTROLS</p><div className="keypad">{([['←','left'],['↻','rotate'],['→','right'],['↓','down'],['DROP','drop']] as const).map(([label,a])=><button key={a} className="outline" disabled={!active} onClick={()=>dispatch(a)} aria-label={a}>{label}</button>)}</div><p className="small">Arrow keys to shift, rotate or descend. Space to drop. P to pause.</p>
+      </aside>
+    </section>
+  </main>;
 }

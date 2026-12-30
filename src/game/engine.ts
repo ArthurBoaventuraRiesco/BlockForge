@@ -19,21 +19,58 @@ export function rotate(board: Board,p: Piece): Piece {
   const cells = p.cells.map(([x,y]):Point => [-y,x]);
   const minX=Math.min(...cells.map(c=>c[0])), minY=Math.min(...cells.map(c=>c[1]));
   const normalized=cells.map(([x,y]):Point=>[x-minX,y-minY]);
-  for (const offset of [0,-1,1,-2,2]) {const candidate={...p,x:p.x+offset,cells:normalized};if(fits(board,candidate))return candidate;}
+  for (const offset of [0,-1,1,-2,2]) {
+    const candidate={...p,x:p.x+offset,cells:normalized};
+    if(fits(board,candidate))return candidate;
+  }
   return p;
 }
-export function drop(board: Board,p: Piece): Piece { let next=p; while(true){const moved=move(board,next,0,1);if(moved===next)return next;next=moved;} }
-export function settle(board: Board,p: Piece): {board: Board; cleared: number} {
+export function drop(board: Board,p: Piece): Piece {
+  let next=p;
+  while(true){const moved=move(board,next,0,1);if(moved===next)return next;next=moved;}
+}
+export function place(board: Board, piece: Piece): Board {
+  if (!fits(board,piece)) throw new Error('Cannot place overlapping fragment');
   const result=board.map(row=>row.slice());
-  p.cells.forEach(([dx,dy])=>{result[p.y+dy][p.x+dx]=p.color;});
-  let cleared=0;
-  while(true){
-    const marked=new Set<number>();
-    for(let y=0;y<HEIGHT-1;y++)for(let x=0;x<WIDTH-1;x++)if(result[y][x]&&result[y][x+1]&&result[y+1][x]&&result[y+1][x+1]){marked.add(y*WIDTH+x);marked.add(y*WIDTH+x+1);marked.add((y+1)*WIDTH+x);marked.add((y+1)*WIDTH+x+1);}
-    if(!marked.size) break;
-    cleared+=marked.size;
-    marked.forEach(i=>{result[Math.floor(i/WIDTH)][i%WIDTH]=0;});
-    for(let x=0;x<WIDTH;x++){const column=result.map(row=>row[x]).filter(Boolean);for(let y=0;y<HEIGHT;y++)result[y][x]=column[y-(HEIGHT-column.length)]??0;}
+  piece.cells.forEach(([dx,dy])=>{result[piece.y+dy][piece.x+dx]=piece.color;});
+  return result;
+}
+// Matches are found simultaneously, including overlapping squares.
+export function findFusion(board: Board): number[] {
+  const marked=new Set<number>();
+  for(let y=0;y<HEIGHT-1;y++) for(let x=0;x<WIDTH-1;x++) {
+    if(board[y][x]&&board[y][x+1]&&board[y+1][x]&&board[y+1][x+1]){
+      marked.add(y*WIDTH+x);marked.add(y*WIDTH+x+1);
+      marked.add((y+1)*WIDTH+x);marked.add((y+1)*WIDTH+x+1);
+    }
   }
-  return {board:result,cleared};
+  return [...marked].sort((a,b)=>a-b);
+}
+export function removeFusion(board: Board, marked: number[]): Board {
+  const result=board.map(row=>row.slice());
+  for(const i of marked) result[Math.floor(i/WIDTH)][i%WIDTH]=0;
+  return result;
+}
+// Only columns touched by the fusion move, one cell per animation frame.
+export function gravityStep(board: Board, marked: number[]): Board {
+  const columns=new Set(marked.map(i=>i%WIDTH));
+  const result=board.map(row=>row.slice());
+  let moved=false;
+  for(const x of columns) for(let y=HEIGHT-2;y>=0;y--){
+    if(result[y][x]&&!result[y+1][x]){
+      result[y+1][x]=result[y][x];result[y][x]=0;moved=true;
+    }
+  }
+  return moved?result:board;
+}
+// Synchronous resolution for simulations and regression tests.
+export function settle(board: Board,p: Piece): {board: Board; cleared: number} {
+  let result=place(board,p), cleared=0;
+  while(true){
+    const marked=findFusion(result);
+    if(!marked.length) return {board:result,cleared};
+    cleared+=marked.length;
+    result=removeFusion(result,marked);
+    while(true){const next=gravityStep(result,marked);if(next===result)break;result=next;}
+  }
 }
