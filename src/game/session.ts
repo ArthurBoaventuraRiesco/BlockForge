@@ -1,4 +1,4 @@
-import { emptyBoard, spawn, move, rotate, drop, place, findFullRows, clearRows, fits, type Board, type Piece } from './engine';
+import { emptyBoard, spawn, move, rotate, drop, place, findFullRows, clearRows, enterPiece, aboveCeiling, type Board, type Piece } from './engine';
 export type Status = 'ready' | 'playing' | 'paused' | 'over';
 export type Phase = 'falling' | 'clearing' | 'collapse';
 export type Action = 'start' | 'pause' | 'left' | 'right' | 'rotate' | 'down' | 'drop' | 'lock' | 'advance';
@@ -9,6 +9,7 @@ export type State = {
 export const CLEAR_DELAY = 300;
 export const COLLAPSE_DELAY = 180;
 export const LOCK_DELAY = 420;
+export const ENTRY_LOCK_DELAY = 1200;
 export const fallInterval = (score:number) => Math.max(240, 950-Math.floor(score/350)*55);
 export function nextSeed(seed: number): number { return (Math.imul(seed, 1664525) + 1013904223) >>> 0; }
 const fragment = (seed: number) => Math.floor(seed / 4294967296 * 6);
@@ -17,10 +18,11 @@ export function initial(seed = 1729): State {
   return { board: emptyBoard(), piece: spawn(fragment(first)), next: fragment(second), score: 0, pieces: 0, lines: 0, status: 'ready', rng: second, phase:'falling', marked:[], message:'Fill an entire horizontal row to clear it.' };
 }
 function nextPiece(s:State):State {
-  const piece=spawn(s.next),rng=nextSeed(s.rng);
-  return {...s,piece,rng,next:fragment(rng),phase:'falling',marked:[],status:fits(s.board,piece)?'playing':'over'};
+  const piece=enterPiece(s.board,s.next),rng=nextSeed(s.rng);
+  return {...s,piece,rng,next:fragment(rng),phase:'falling',marked:[],status:'playing',message:aboveCeiling(piece)?'Entrance blocked · move sideways':s.message};
 }
 function lockPiece(s:State,piece:Piece):State {
+  if(aboveCeiling(piece))return {...s,piece,status:'over',message:'A fragment could not enter the chamber.'};
   const board=place(s.board,piece);
   const placed={...s,board,score:s.score+10,pieces:s.pieces+1,message:'Fragment placed.'};
   const marked=findFullRows(board);

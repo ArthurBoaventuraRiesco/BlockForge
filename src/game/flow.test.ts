@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {emptyBoard,spawn,HEIGHT,WIDTH,clearRows,findFullRows,collapseOffsets} from './engine';
+import {emptyBoard,spawn,HEIGHT,WIDTH,clearRows,findFullRows,collapseOffsets,enterPiece,aboveCeiling,place} from './engine';
 import {initial,reducer} from './session';
 
 describe('predictable row clearing',()=>{
@@ -76,5 +76,30 @@ describe('predictable row clearing',()=>{
     const paused=reducer(locked,'pause');
     expect(reducer(paused,'advance')).toBe(paused);
     expect(reducer(reducer(paused,'pause'),'advance').phase).toBe('collapse');
+  });
+});
+
+describe('ceiling and piece entry',()=>{
+  it('allows a piece to enter above the visible field when a central stack blocks spawn',()=>{
+    const b=emptyBoard();b[1][4]=4;
+    const entering=enterPiece(b,4);
+    expect(aboveCeiling(entering)).toBe(true);
+    const initialState={...reducer(initial(),'start'),board:b,piece:{...spawn(0),x:0,y:HEIGHT-1},next:4};
+    const next=reducer(initialState,'lock');
+    expect(next.status).toBe('playing');
+    expect(aboveCeiling(next.piece)).toBe(true);
+    const shifted=reducer(reducer(next,'left'),'left');
+    const landed=reducer(shifted,'drop');
+    expect(landed.status).toBe('playing');
+    expect(landed.pieces).toBe(2);
+  });
+  it('ends the game only when a fragment locks above the ceiling, without changing the board',()=>{
+    const b=emptyBoard();b[0][3]=1;
+    const s={...reducer(initial(),'start'),board:b,piece:enterPiece(b,0)};
+    expect(aboveCeiling(s.piece)).toBe(true);
+    const over=reducer(s,'lock');
+    expect(over.status).toBe('over');
+    expect(over.board).toBe(b);
+    expect(()=>place(b,s.piece)).toThrow();
   });
 });
