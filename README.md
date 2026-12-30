@@ -50,3 +50,5 @@ In repository Settings → Pages, select GitHub Actions as the source. Then run 
 ### How row clearing works
 
 Only completed horizontal rows are cleared. They flash, disappear, and surviving rows above them move down as a unit. Pieces retain their shapes and gaps; a new fragment enters after the short settling animation. A landed fragment has a short adjustment window before locking; hard drop locks immediately. Multiple rows earn a larger bonus (100 × rows²), plus 10 per placed fragment. Row-mode personal records are stored separately from old fusion-mode scores.
+
+- **0.5.0:** Aero glass interface, responsive viewport-scaled playfield, and a ceiling entry buffer. If the usual spawn is blocked, steer sideways before the fragment locks; the game ends only when a fragment locks partly above the field.
