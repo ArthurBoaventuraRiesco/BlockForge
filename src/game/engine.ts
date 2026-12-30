@@ -35,42 +35,27 @@ export function place(board: Board, piece: Piece): Board {
   piece.cells.forEach(([dx,dy])=>{result[piece.y+dy][piece.x+dx]=piece.color;});
   return result;
 }
-// Matches are found simultaneously, including overlapping squares.
-export function findFusion(board: Board): number[] {
-  const marked=new Set<number>();
-  for(let y=0;y<HEIGHT-1;y++) for(let x=0;x<WIDTH-1;x++) {
-    if(board[y][x]&&board[y][x+1]&&board[y+1][x]&&board[y+1][x+1]){
-      marked.add(y*WIDTH+x);marked.add(y*WIDTH+x+1);
-      marked.add((y+1)*WIDTH+x);marked.add((y+1)*WIDTH+x+1);
-    }
+// Only full horizontal rows are cleared; all surviving rows keep their shape.
+export function findFullRows(board: Board): number[] {
+  return board.flatMap((row,y)=>row.every(cell=>cell!==0)?[y]:[]);
+}
+export function clearRows(board: Board, rows: number[]): Board {
+  const removed=new Set(rows);
+  const remaining=board.filter((_,y)=>!removed.has(y)).map(row=>row.slice());
+  return [...Array.from({length:HEIGHT-remaining.length},()=>Array<number>(WIDTH).fill(0)),...remaining];
+}
+// Distance each surviving row moved, indexed by its destination row.
+export function collapseOffsets(rows: number[]): number[] {
+  const removed=new Set(rows), offsets=Array<number>(HEIGHT).fill(0);
+  let destination=HEIGHT-1;
+  for(let source=HEIGHT-1;source>=0;source--){
+    if(removed.has(source))continue;
+    offsets[destination]=destination-source;
+    destination--;
   }
-  return [...marked].sort((a,b)=>a-b);
+  return offsets;
 }
-export function removeFusion(board: Board, marked: number[]): Board {
-  const result=board.map(row=>row.slice());
-  for(const i of marked) result[Math.floor(i/WIDTH)][i%WIDTH]=0;
-  return result;
-}
-// Only columns touched by the fusion move, one cell per animation frame.
-export function gravityStep(board: Board, marked: number[]): Board {
-  const columns=new Set(marked.map(i=>i%WIDTH));
-  const result=board.map(row=>row.slice());
-  let moved=false;
-  for(const x of columns) for(let y=HEIGHT-2;y>=0;y--){
-    if(result[y][x]&&!result[y+1][x]){
-      result[y+1][x]=result[y][x];result[y][x]=0;moved=true;
-    }
-  }
-  return moved?result:board;
-}
-// Synchronous resolution for simulations and regression tests.
 export function settle(board: Board,p: Piece): {board: Board; cleared: number} {
-  let result=place(board,p), cleared=0;
-  while(true){
-    const marked=findFusion(result);
-    if(!marked.length) return {board:result,cleared};
-    cleared+=marked.length;
-    result=removeFusion(result,marked);
-    while(true){const next=gravityStep(result,marked);if(next===result)break;result=next;}
-  }
+  const placed=place(board,p), rows=findFullRows(placed);
+  return {board:clearRows(placed,rows),cleared:rows.length};
 }

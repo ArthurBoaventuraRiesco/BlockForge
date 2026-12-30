@@ -6,5 +6,5 @@ describe('forge engine',()=>{
  it('drops to the floor',()=>{expect(drop(emptyBoard(),spawn(0)).y).toBe(HEIGHT-1);});
  it('detects occupied squares',()=>{const b=emptyBoard(),p=spawn(0);b[p.y][p.x]=1;expect(fits(b,p)).toBe(false);});
  it('rotates a domino',()=>{expect(rotate(emptyBoard(),spawn(1)).cells).toEqual([[0,0],[0,1]]);});
- it('fuses a square without mutating the original board',()=>{const b=emptyBoard();b[12][3]=1;b[12][4]=2;const r=settle(b,{...spawn(1),y:11});expect(r.cleared).toBe(4);expect(r.board.flat().every(x=>x===0)).toBe(true);expect(b[12][3]).toBe(1);});
+ it('clears a full row without mutating the original board',()=>{const b=emptyBoard();b[HEIGHT-1].fill(1);b[HEIGHT-1][3]=0;const r=settle(b,{...spawn(0),y:HEIGHT-1});expect(r.cleared).toBe(1);expect(r.board.flat().every(x=>x===0)).toBe(true);expect(b[HEIGHT-1][3]).toBe(0);});
 });

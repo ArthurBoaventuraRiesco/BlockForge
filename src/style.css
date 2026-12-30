@@ -13,8 +13,10 @@
 .board>.tile,.piece-layer>.tile{margin:1.5px}
 .piece-layer{position:absolute;inset:0;display:grid;gap:0;pointer-events:none;transition:transform 100ms ease-out;z-index:1}
 .piece-layer .active{outline:1px solid #ffffff55;outline-offset:-1px}
-.tile.fusing{animation:fusion-flash .4s ease-in-out both;outline:2px solid #fff1bf;outline-offset:-2px}
-@keyframes fusion-flash{0%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 12px #ffc96f99}100%{filter:brightness(1.2)}}
+.tile.clearing{animation:row-flash .3s ease-in-out both;outline:2px solid #fff1bf;outline-offset:-2px}
+@keyframes row-flash{0%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 12px #ffc96f99}100%{filter:brightness(1.2)}}
 .forge-status{margin:10px 0 0;min-height:2.7em;font-size:13px;text-align:center;color:#c0c9bc}
 .forge-status.hot{color:#f5cc8c;font-weight:750}
-@media(prefers-reduced-motion:reduce){.tile.fusing{filter:brightness(1.5)}}
+@media(prefers-reduced-motion:reduce){.tile.clearing{filter:brightness(1.5)}}
+
+.tile.collapsing{animation:row-drop .18s ease-out both}@keyframes row-drop{from{transform:translateY(calc(var(--row-distance) * (-100% - 3px)))}to{transform:translateY(0)}}

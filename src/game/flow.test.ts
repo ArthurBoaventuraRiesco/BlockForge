@@ -1,45 +1,55 @@
 import {describe,it,expect} from 'vitest';
-import {emptyBoard,spawn,HEIGHT,WIDTH,gravityStep,findFusion,removeFusion} from './engine';
+import {emptyBoard,spawn,HEIGHT,WIDTH,clearRows,findFullRows,collapseOffsets} from './engine';
 import {initial,reducer} from './session';
 
-describe('visible and predictable game flow',()=>{
-  it('highlights squares before deleting any cells or advancing the preview',()=>{
-    const board=emptyBoard();
-    board[HEIGHT-1][3]=1;
-    board[HEIGHT-1][4]=2;
-    const state={...reducer(initial(),'start'),board,piece:spawn(1)};
+describe('predictable row clearing',()=>{
+  const nearlyFull=()=>{const board=emptyBoard();board[HEIGHT-1].fill(1);board[HEIGHT-1][3]=0;return board;};
+  it('highlights a full row before clearing and delays the next piece',()=>{
+    const state={...reducer(initial(),'start'),board:nearlyFull(),piece:spawn(0)};
     const locked=reducer(state,'drop');
-    expect(locked.phase).toBe('fusing');
-    expect(locked.marked).toHaveLength(4);
-    expect(locked.board.flat().filter(Boolean)).toHaveLength(4);
-    expect(locked.fused).toBe(0);
+    expect(locked.phase).toBe('clearing');
+    expect(locked.marked).toEqual([HEIGHT-1]);
+    expect(locked.board[HEIGHT-1].every(Boolean)).toBe(true);
+    expect(locked.lines).toBe(0);
     expect(locked.next).toBe(state.next);
     expect(reducer(locked,'drop')).toBe(locked);
     const cleared=reducer(locked,'advance');
-    expect(cleared.phase).toBe('gravity');
+    expect(cleared.phase).toBe('collapse');
     expect(cleared.board.flat().every(v=>v===0)).toBe(true);
-    expect(cleared.fused).toBe(4);
+    expect(cleared.lines).toBe(1);
     expect(cleared.score).toBe(110);
     const resumed=reducer(cleared,'advance');
     expect(resumed.phase).toBe('falling');
     expect(resumed.piece).toEqual(spawn(state.next));
   });
 
-  it('moves only affected columns one cell at a time',()=>{
+  it('moves surviving rows down without breaking fragments or filling gaps',()=>{
     const board=emptyBoard();
-    board[10][2]=1;board[10][3]=1;
-    board[11][2]=1;board[11][3]=1;
-    board[7][2]=4;
-    board[5][6]=5;
-    const marked=findFusion(board);
-    const cleared=removeFusion(board,marked);
-    const step=gravityStep(cleared,marked);
-    expect(step[8][2]).toBe(4);
-    expect(step[7][2]).toBe(0);
-    expect(step[5][6]).toBe(5);
-    expect(step[6][6]).toBe(0);
-    expect(board[7][2]).toBe(4);
-    expect(marked).toEqual([10*WIDTH+2,10*WIDTH+3,11*WIDTH+2,11*WIDTH+3]);
+    board[HEIGHT-2].fill(1);
+    board[HEIGHT-3][2]=4;board[HEIGHT-3][3]=4;
+    board[HEIGHT-1][6]=5;
+    const marked=findFullRows(board);
+    const cleared=clearRows(board,marked);
+    expect(marked).toEqual([HEIGHT-2]);
+    expect(cleared[HEIGHT-2][2]).toBe(4);
+    expect(cleared[HEIGHT-2][3]).toBe(4);
+    expect(cleared[HEIGHT-1][6]).toBe(5);
+    expect(cleared[HEIGHT-1][2]).toBe(0);
+    expect(collapseOffsets(marked)[HEIGHT-2]).toBe(1);
+    expect(collapseOffsets(marked)[HEIGHT-1]).toBe(0);
+    expect(board[HEIGHT-3][2]).toBe(4);
+  });
+  it('clears multiple non-adjacent lines and maintains the board dimensions',()=>{
+    const board=emptyBoard();
+    board[HEIGHT-1].fill(1);board[HEIGHT-3].fill(2);
+    board[HEIGHT-2][0]=3;board[HEIGHT-4][0]=4;
+    const rows=findFullRows(board),cleared=clearRows(board,rows);
+    expect(rows).toEqual([HEIGHT-3,HEIGHT-1]);
+    expect(cleared[HEIGHT-1][0]).toBe(3);
+    expect(cleared[HEIGHT-2][0]).toBe(4);
+    expect(collapseOffsets(rows)[HEIGHT-2]).toBe(2);
+    expect(cleared).toHaveLength(HEIGHT);
+    expect(cleared.every(r=>r.length===WIDTH)).toBe(true);
   });
 
   it('does not instantly lock a piece on a blocked down action',()=>{
@@ -60,11 +70,11 @@ describe('visible and predictable game flow',()=>{
     expect(reducer(started,'lock')).toBe(started);
   });
 
-  it('freezes the fusion during pause',()=>{
-    const board=emptyBoard(); board[12][3]=1;board[12][4]=1;
-    const locked=reducer({...reducer(initial(),'start'),board,piece:spawn(1)},'drop');
+  it('freezes the row clear during pause',()=>{
+    const board=nearlyFull();
+    const locked=reducer({...reducer(initial(),'start'),board,piece:spawn(0)},'drop');
     const paused=reducer(locked,'pause');
     expect(reducer(paused,'advance')).toBe(paused);
-    expect(reducer(reducer(paused,'pause'),'advance').phase).toBe('gravity');
+    expect(reducer(reducer(paused,'pause'),'advance').phase).toBe('collapse');
   });
 });

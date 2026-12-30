@@ -1,4 +1,4 @@
-const KEY = 'blockforge.best.v1';
+const KEY = 'blockforge.best.rows.v1';
 export function readBest(storage: Pick<Storage,'getItem'>): number {
   try {const n=Number(storage.getItem(KEY));return Number.isSafeInteger(n)&&n>=0?n:0;} catch {return 0;}
 }
