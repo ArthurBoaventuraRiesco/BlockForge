@@ -20,7 +20,7 @@ Arrow keys move, rotate, and descend; Space drops a fragment; P pauses. On-scree
 ## Roadmap
 
 - 0.1.0: playable foundation and tested engine
-- 0.2.0: deterministic runs, records, accessibility and expanded tests
+- 0.2.0: deterministic runs, records, landing projection, accessible controls and expanded tests
 - 0.3.0: polish and deployment
 
 ## Architecture
