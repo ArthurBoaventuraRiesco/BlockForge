@@ -43,3 +43,8 @@ In repository Settings → Pages, select GitHub Actions as the source. Then run 
 - 0.1.0: first playable chamber, controls and core tests.
 - 0.2.0: deterministic reducer, statistics, records and landing projection.
 - 0.3.0: fusion regression tests, score feedback and deployment workflow.
+- 0.3.1: readable fusion phases, localized gravity, smoother movement and landing grace period.
+
+### How fusions work
+
+All filled 2 × 2 squares light up before removal, including overlapping squares. Only the columns touched by that fusion settle, one cell per gravity step. If settling creates another square it is highlighted as a new chain, before the next fragment enters. A landed fragment has a short adjustment window before locking; hard drop locks immediately.
