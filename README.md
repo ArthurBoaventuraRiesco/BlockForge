@@ -22,3 +22,14 @@ Arrow keys move, rotate, and descend; Space drops a fragment; P pauses. On-scree
 - 0.1.0: playable foundation and tested engine
 - 0.2.0: deterministic runs, records, accessibility and expanded tests
 - 0.3.0: polish and deployment
+
+## Architecture
+
+src/game/engine.ts: collision, rotation, landing and square fusion.
+src/game/session.ts: pure reducer, seeded fragment generation and score counters.
+src/game/records.ts: safe browser-local personal best persistence.
+src/App.tsx: React view, controls and gravity timer.
+
+Records are stored locally in the browser, not shared online. The same seed and action sequence produces the same session. The landing guide shows where a fragment will settle. The game pauses when the browser loses focus.
+
+CI runs unit tests and a production build on pushes and pull requests.
