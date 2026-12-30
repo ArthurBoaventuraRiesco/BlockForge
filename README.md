@@ -1,6 +1,6 @@
 # BlockForge
 
-An original falling-fragment puzzle game built with React and TypeScript. Fuse solid 2 × 2 squares to clear the chamber and score points.
+An original falling-fragment puzzle game built with React and TypeScript. Fill complete horizontal rows to clear the chamber and score points.
 
 ## Development
 
@@ -25,7 +25,7 @@ Arrow keys move, rotate, and descend; Space drops a fragment; P pauses. On-scree
 
 ## Architecture
 
-src/game/engine.ts: collision, rotation, landing and square fusion.
+src/game/engine.ts: collision, rotation, landing and full-row clearing.
 src/game/session.ts: pure reducer, seeded fragment generation and score counters.
 src/game/records.ts: safe browser-local personal best persistence.
 src/App.tsx: React view, controls and gravity timer.
@@ -45,6 +45,8 @@ In repository Settings → Pages, select GitHub Actions as the source. Then run 
 - 0.3.0: fusion regression tests, score feedback and deployment workflow.
 - 0.3.1: readable fusion phases, localized gravity, smoother movement and landing grace period.
 
-### How fusions work
+- 0.4.0: full horizontal rows replace square fusions; surviving rows descend without disintegrating.
 
-All filled 2 × 2 squares light up before removal, including overlapping squares. Only the columns touched by that fusion settle, one cell per gravity step. If settling creates another square it is highlighted as a new chain, before the next fragment enters. A landed fragment has a short adjustment window before locking; hard drop locks immediately.
+### How row clearing works
+
+Only completed horizontal rows are cleared. They flash, disappear, and surviving rows above them move down as a unit. Pieces retain their shapes and gaps; a new fragment enters after the short settling animation. A landed fragment has a short adjustment window before locking; hard drop locks immediately. Multiple rows earn a larger bonus (100 × rows²), plus 10 per placed fragment. Row-mode personal records are stored separately from old fusion-mode scores.
