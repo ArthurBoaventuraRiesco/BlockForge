@@ -85,3 +85,107 @@ button:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation:none!important;transition:none!important} .tile.clearing{filter:brightness(1.5)} }
 
 @media(min-width:761px){.keypad button:not(:last-child){font-size:clamp(18px,1.65vw,30px);line-height:1.15}}
+
+
+/* Liquid glass — optical surfaces over the existing Aero landscape. */
+:root {
+  --glass: linear-gradient(140deg, #ffffff70, #e6faff38 40%, #c3ecf72b 68%, #eafff052);
+  --glass-filter: blur(9px) saturate(1.35) brightness(1.08);
+  --glass-rim: linear-gradient(145deg, #ffffffeb, #dcffff85 23%, #ffffff26 43%, #b6ffffa6 64%, #d5ffb9c9 80%, #b0a7ff9c);
+  --glass-shadow: 0 16px 38px #123e5b36, 0 3px 8px #123e5b1f, inset 0 1px 2px #ffffffeb, inset 2px 0 5px #e5ffff8c, inset -2px -2px 5px #194e7226;
+}
+body::before { background:radial-gradient(ellipse at 12% 0%,#fff4 0%,transparent 45%); }
+header,.panel,.field {
+  position:relative;
+  isolation:isolate;
+  border:1px solid #fcffff9c;
+  border-radius:28px;
+  background:var(--glass);
+  -webkit-backdrop-filter:var(--glass-filter);
+  backdrop-filter:var(--glass-filter);
+  box-shadow:var(--glass-shadow);
+}
+header { border-radius:24px; }
+/* Specular highlights and a thin chromatic bevel; neither intercepts input. */
+header::before,.panel::before,.field::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:-1;
+  background:radial-gradient(ellipse at 4% 0%,#ffffffb0,transparent 25%),
+    radial-gradient(ellipse at 100% 5%,#ccffff55,transparent 28%),
+    radial-gradient(ellipse at 0% 100%,#b9ffdb42,transparent 30%),
+    radial-gradient(ellipse at 100% 100%,#c1aeff40,transparent 25%);
+}
+@supports (mask-composite:exclude) or (-webkit-mask-composite:xor) {
+  header::after,.panel::after,.field::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    padding:2px;
+    border-radius:inherit;
+    pointer-events:none;
+    z-index:3;
+    background:var(--glass-rim);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    mask-composite:exclude;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  header,.panel,.field { background:linear-gradient(145deg,#e8faffdf,#cae9f5c7); }
+}
+.version { background:#f9ffff50; box-shadow:inset 0 1px 2px #ffffffb3; }
+h1,p,.stats label,.field-heading,.dimensions,.eyebrow,.forge-status { text-shadow:0 1px 2px #ffffffb3; }
+p,.stats label { color:#123e5b; }
+.forge-status.hot { color:#08724d; }
+.stats {
+  border-color:#ffffff8f;
+  border-radius:18px;
+  background:linear-gradient(155deg,#ffffff57,#e7faff1f 60%,#ffffff36);
+  box-shadow:inset 0 1px 2px #ffffffa8,inset 0 -2px 5px #166e9a24,0 3px 8px #123e5b14;
+}
+button {
+  border-color:#e6ffffd9;
+  border-radius:16px;
+  background:linear-gradient(160deg,#f7ffffb3,#b3ecff91 30%,#54baea85 65%,#1b85ce94);
+  box-shadow:inset 0 2px 2px #ffffffe0,inset 0 -2px 4px #076bba68,0 4px 9px #0d688535;
+}
+.outline {
+  border-color:#f4ffffa8;
+  background:linear-gradient(155deg,#ffffff8f,#d8eff53d 48%,#a9d5e65c 78%,#f1fffb5c);
+  color:#103e5d;
+  box-shadow:inset 0 1px 2px #ffffffd9,inset 0 -2px 4px #346f9526,0 3px 7px #245d7b24;
+}
+button:disabled { box-shadow:none; }
+.chamber {
+  border-color:#f0ffffcf;
+  border-radius:19px;
+  background:linear-gradient(155deg,#faffff70,#a7dce92e 55%,#67b6dc66);
+  box-shadow:inset 0 2px 3px #ffffffdb,inset 0 -3px 6px #0b68944d,0 2px 8px #10395724;
+}
+.board {
+  background:linear-gradient(155deg,#d8f5ff4d,#226c9a26),#d9f4fa70;
+  border-color:#e7ffffa8;
+  border-radius:12px;
+  box-shadow:inset 0 2px 8px #1a58723b;
+}
+.tile.c0:not(.ghost) { background:linear-gradient(145deg,#ecfcff3d,#b4d7e81c); border-color:#6bacc952; }
+.overlay {
+  background:linear-gradient(145deg,#f5ffffb3,#c1eaff63);
+  -webkit-backdrop-filter:blur(9px) saturate(1.35);
+  backdrop-filter:blur(9px) saturate(1.35);
+  border:1px solid #faffff99;
+  box-shadow:inset 0 1px 3px #ffffffa8;
+  border-radius:13px;
+}
+.preview {
+  background:linear-gradient(145deg,#edffff61,#b1ddec38);
+  border-color:#f9ffff91;
+  border-radius:17px;
+  box-shadow:inset 0 1px 6px #4184a63b,inset 0 -1px 2px #ffffff9c;
+}
+@media(max-width:760px) { .panel,.field { border-radius:20px; } header { border-radius:18px; } }
