@@ -1,22 +1,8 @@
 import {useEffect,useReducer} from 'react';
-import {emptyBoard,spawn,move,rotate,drop,settle,fits,WIDTH,HEIGHT,type Board,type Piece} from './game/engine';
-type State={board:Board;piece:Piece;next:number;score:number;status:'ready'|'playing'|'paused'|'over'};
-type Action='start'|'pause'|'left'|'right'|'rotate'|'down'|'drop';
-const random=()=>Math.floor(Math.random()*6);
-const initial=():State=>({board:emptyBoard(),piece:spawn(random()),next:random(),score:0,status:'ready'});
-function reducer(s:State,a:Action):State{
- if(a==='start')return {...initial(),status:'playing'};
- if(a==='pause')return s.status==='playing'?{...s,status:'paused'}:s.status==='paused'?{...s,status:'playing'}:s;
- if(s.status!=='playing')return s;
- if(a==='left'||a==='right')return {...s,piece:move(s.board,s.piece,a==='left'?-1:1,0)};
- if(a==='rotate')return {...s,piece:rotate(s.board,s.piece)};
- const p=a==='drop'?drop(s.board,s.piece):move(s.board,s.piece,0,1);
- if(a==='down'&&p!==s.piece)return {...s,piece:p};
- const result=settle(s.board,p),piece=spawn(s.next);
- return {...s,board:result.board,piece,next:random(),score:s.score+10+result.cleared*25,status:fits(result.board,piece)?'playing':'over'};
-}
+import {spawn,WIDTH,HEIGHT} from './game/engine';
+import {initial,reducer,type Action} from './game/session';
 export function App(){
- const [s,dispatch]=useReducer(reducer,undefined,initial);
+ const [s,dispatch]=useReducer(reducer,1729,initial);
  useEffect(()=>{if(s.status!=='playing')return;const id=window.setInterval(()=>dispatch('down'),Math.max(160,800-Math.floor(s.score/300)*60));return()=>window.clearInterval(id);},[s.status,s.score]);
  useEffect(()=>{const keys:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'down',' ':'drop',p:'pause',Escape:'pause'};const handle=(e:KeyboardEvent)=>{if(e.target instanceof HTMLButtonElement&&e.key==='Enter')return;const a=keys[e.key];if(a){e.preventDefault();dispatch(a);}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);},[]);
  const active=new Map(s.status==='over'||s.status==='ready'?[]:s.piece.cells.map(([x,y])=>[(y+s.piece.y)*WIDTH+x+s.piece.x,s.piece.color]));
